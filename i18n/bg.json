@@ -38,6 +38,7 @@
   "artifact.csr": "Заявка за подпис",
   "artifact.kind_bundle": "Пакет",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Публичен",
   "artifact.kind_secret": "Таен",

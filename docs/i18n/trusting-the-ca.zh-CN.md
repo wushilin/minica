@@ -1,14 +1,15 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # 信任 MiniCA 证书颁发机构
 
-只有当客户端信任签发证书的 CA 之后，才会接受由 MiniCA 签发的证书。本文汇总了常见平台和工具的配置方法。所有操作都从每个 CA 都提供的两个公开下载项开始（无需登录）：
+只有当客户端信任签发证书的 CA 之后，才会接受由 MiniCA 签发的证书。本文汇总了常见平台和工具的配置方法。所有操作都从每个 CA 都提供的三个公开下载项开始（无需登录）：
 
 | 下载项 | URL | 适用场景 |
 | --- | --- | --- |
-| CA 证书（PEM） | `https://ca.example.com/minica/<ca-id>/download` | 除 Java 以外的所有场景 |
+| CA 证书（PEM） | `https://ca.example.com/minica/<ca-id>/download` | 除 Java 和 Android 以外的所有场景 |
+| CA 证书（DER，`.crt`） | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA 信任库（PKCS#12，密码为 `changeit`） | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM 应用程序 |
 
-这两项也可以从公开的 CA 索引页 `https://ca.example.com/minica/` 以及 CA 页面中找到链接。文件以 CA 的通用名称（common name）命名，例如 `Homelab_CA.pem`；下文的示例将其称为 `minica-ca.pem` / `minica-ca.crt`。
+这三项也可以从公开的 CA 索引页 `https://ca.example.com/minica/` 以及 CA 页面中找到链接。文件以 CA 的通用名称（common name）命名，例如 `Homelab_CA.pem`；下文的示例将其称为 `minica-ca.pem` / `minica-ca.crt`。
 
 ```sh
 curl -fsSLo minica-ca.pem https://ca.example.com/minica/<ca-id>/download
@@ -70,13 +71,13 @@ Import-Certificate -FilePath .\minica-ca.pem -CertStoreLocation Cert:\LocalMachi
 
 ### Android
 
-Android 只能安装扩展名为 `.crt`/`.cer` 的 DER 或 PEM 文件：
+Android 只能安装扩展名为 `.crt`/`.cer` 的 DER 或 PEM 文件，因此请使用 `.crt` 下载项：
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-将其复制到手机，然后依次进入 *设置 → 安全 → 加密与凭据 → 安装证书 → CA 证书*。Android 11 及以上版本会提示必须通过“设置”安装证书，上述路径正是如此。之后 Chrome 和大多数应用都会信任该证书，但固定证书（pinning）或自带信任库的应用（以及一些使用自有网络栈的应用）不会信任它。
+将其复制到手机，或直接在手机上打开该地址，然后依次进入 *设置 → 安全 → 加密与凭据 → 安装证书 → CA 证书*。Android 11 及以上版本会提示必须通过“设置”安装证书，上述路径正是如此。之后 Chrome 和大多数应用都会信任该证书，但固定证书（pinning）或自带信任库的应用（以及一些使用自有网络栈的应用）不会信任它。
 
 ### iOS / iPadOS
 
@@ -259,7 +260,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

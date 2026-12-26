@@ -38,6 +38,7 @@
   "artifact.csr": "Αίτημα υπογραφής",
   "artifact.kind_bundle": "Πακέτο",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Δημόσιο",
   "artifact.kind_secret": "Μυστικό",

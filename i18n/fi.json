@@ -38,6 +38,7 @@
   "artifact.csr": "Varmennepyyntö",
   "artifact.kind_bundle": "Paketti",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Julkinen",
   "artifact.kind_secret": "Salainen",

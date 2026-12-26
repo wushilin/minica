@@ -1,16 +1,17 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # Поверење у MiniCA сертификациони орган
 
 Сертификате које издаје MiniCA клијент прихвата тек када верује издавачком
 CA-у. Ова страница садржи рецепте за уобичајене платформе и алате. Све
-почиње од два јавна преузимања која има сваки CA (пријава није потребна):
+почиње од три јавна преузимања која има сваки CA (пријава није потребна):
 
 | Преузимање | URL | Користи се за |
 | --- | --- | --- |
-| CA сертификат (PEM) | `https://ca.example.com/minica/<ca-id>/download` | све осим Јаве |
+| CA сертификат (PEM) | `https://ca.example.com/minica/<ca-id>/download` | све осим Јаве и Android-а |
+| CA сертификат (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA truststore (PKCS#12, лозинка `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM апликације |
 
-Оба су повезана и са јавног CA индекса на `https://ca.example.com/minica/`
+Сва су повезана и са јавног CA индекса на `https://ca.example.com/minica/`
 и са странице CA-а. Датотека се зове по common name-у CA-а, нпр.
 `Homelab_CA.pem`; примери у наставку зову је `minica-ca.pem` / `minica-ca.crt`.
 
@@ -84,13 +85,13 @@ store* → *Trusted Root Certification Authorities*. Edge, Chrome и
 
 ### Android
 
-Android инсталира само DER или PEM датотеке са називом `.crt`/`.cer`:
+Android инсталира само DER или PEM датотеке са називом `.crt`/`.cer`, зато користите `.crt` преузимање:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Копирајте је на телефон, затим *Settings → Security → Encryption & credentials →
+Копирајте је на телефон или отворите ту адресу на самом телефону, затим *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11+ упозорава да сертификат
 мора бити инсталиран из Подешавања; то је горе наведена путања.
 Chrome и већина апликација му тада верује, али апликације које пинују
@@ -311,7 +312,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

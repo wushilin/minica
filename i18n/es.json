@@ -38,6 +38,7 @@
   "artifact.csr": "Solicitud de firma",
   "artifact.kind_bundle": "Paquete",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Público",
   "artifact.kind_secret": "Secreto",

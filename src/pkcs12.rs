@@ -60,7 +60,7 @@ pub fn truststore(cert_pem: &[u8], alias: &str, password: &str) -> Result<Vec<u8
 }
 
 /// The DER bytes of the first CERTIFICATE block in `pem`.
-fn pem_to_der(pem: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn pem_to_der(pem: &[u8]) -> Result<Vec<u8>> {
     let text = std::str::from_utf8(pem).context("certificate PEM is not UTF-8")?;
     let body = text
         .split("-----BEGIN CERTIFICATE-----")

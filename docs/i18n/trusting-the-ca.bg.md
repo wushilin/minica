@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # Доверяване на удостоверяващ орган на MiniCA
 
 Сертификатите, издадени от MiniCA, се приемат от клиента само след като този
 клиент се довери на издаващия CA. Тази страница събира рецептите за
-най-често срещаните платформи и инструменти. Всичко започва от двете публични
+най-често срещаните платформи и инструменти. Всичко започва от трите публични
 изтегляния, които има всеки CA (не е нужен вход):
 
 | Изтегляне | URL | За какво се използва |
 | --- | --- | --- |
-| Сертификат на CA (PEM) | `https://ca.example.com/minica/<ca-id>/download` | всичко освен Java |
+| Сертификат на CA (PEM) | `https://ca.example.com/minica/<ca-id>/download` | всичко освен Java и Android |
+| Сертификат на CA (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | Хранилище за доверие на CA (PKCS#12, парола `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM приложения |
 
-И двете са свързани и от публичния индекс на CA на `https://ca.example.com/minica/`
+Всички са свързани и от публичния индекс на CA на `https://ca.example.com/minica/`
 и от страницата на CA. Файлът е наименуван по общото име на CA, напр.
 `Homelab_CA.pem`; примерите по-долу го наричат `minica-ca.pem` / `minica-ca.crt`.
 
@@ -85,13 +86,13 @@ store* → *Trusted Root Certification Authorities*. Edge, Chrome и
 
 ### Android
 
-Android инсталира само DER или PEM файлове с име, завършващо на `.crt`/`.cer`:
+Android инсталира само DER или PEM файлове с име, завършващо на `.crt`/`.cer`, затова използвайте изтеглянето `.crt`:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Копирайте го на телефона, после *Settings → Security → Encryption & credentials →
+Копирайте го на телефона или отворете този адрес на самия телефон, после *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11+ предупреждава, че
 сертификатът трябва да се инсталира от Settings; това е пътят по-горе.
 Chrome и повечето приложения тогава му се доверяват, но приложенията, които закачат сертификати (pinning) или носят
@@ -311,7 +312,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

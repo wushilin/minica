@@ -38,6 +38,7 @@
   "artifact.csr": "طلب التوقيع",
   "artifact.kind_bundle": "حزمة",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "عام",
   "artifact.kind_secret": "سري",

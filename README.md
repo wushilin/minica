@@ -147,7 +147,8 @@ backup-able state, real revocation, hashed credentials, and safe concurrency.
    **Login** button leads to the signed-in UI at `/minica/cas`, whose top bar
    has a **Sign out** link (Basic auth sessions; with reverse-proxy header auth
    the proxy owns the session). Downloaded files are named after the
-   certificate's common name (`Homelab_CA.pem`, `web.home.lan.p12`, ...). Run
+   certificate's common name (`Homelab_CA.pem`, `web.home.lan.p12`, ...); the
+   CA certificate is also offered as a DER `.crt` for Android. Run
    `minica --help` to see all actions (`--start`, `--gen-config`,
    `--gen-password`, `--verify-password`, `--import-legacy`).
 
@@ -175,7 +176,7 @@ backup-able state, real revocation, hashed credentials, and safe concurrency.
 ### Running with Docker
 
 Every release is published to Docker Hub as a multi-arch image (`linux/amd64`
-and `linux/arm64`): `wushilin/minica:<version>` (e.g. `1.4.1`) and
+and `linux/arm64`): `wushilin/minica:<version>` (e.g. `1.5.0`) and
 `wushilin/minica:latest`, and to the GitHub Container Registry under the same
 name (`ghcr.io/wushilin/minica:<version>`). It is based on Alpine with a current OpenSSL, runs as
 the unprivileged user `minica` (uid/gid `10001`), and keeps all state under
@@ -183,7 +184,7 @@ the unprivileged user `minica` (uid/gid `10001`), and keeps all state under
 
 1. **Hash an admin password** (the default `adminpass` is publicly known):
    ```sh
-   docker run --rm --entrypoint /opt/minica/minica wushilin/minica:1.4.1 \
+   docker run --rm --entrypoint /opt/minica/minica wushilin/minica:1.5.0 \
      --gen-password 'your-admin-password'
    # prints a bcrypt hash such as $2b$12$...
    ```
@@ -196,7 +197,7 @@ the unprivileged user `minica` (uid/gid `10001`), and keeps all state under
      -v minica-data:/data \
      -e MINICA_ADMIN_PASSWORD='$2b$12$...' \
      -e MINICA_PUBLIC_BASE_URL=http://ca.example.com:9988/minica \
-     wushilin/minica:1.4.1
+     wushilin/minica:1.5.0
    ```
    `MINICA_PUBLIC_BASE_URL` is the address clients use to reach MiniCA; it goes
    into the CRL distribution URLs of issued certificates. Any other setting can
@@ -222,7 +223,7 @@ the unprivileged user `minica` (uid/gid `10001`), and keeps all state under
 `10001:10001`, or MiniCA exits with `Permission denied`:
 ```sh
 mkdir -p /srv/minica && sudo chown -R 10001:10001 /srv/minica
-docker run -d --name minica -p 9988:9988 -v /srv/minica:/data ... wushilin/minica:1.4.1
+docker run -d --name minica -p 9988:9988 -v /srv/minica:/data ... wushilin/minica:1.5.0
 # rootless Podman: podman unshare chown -R 10001:10001 /srv/minica
 # (add :Z to the -v option on SELinux hosts)
 ```

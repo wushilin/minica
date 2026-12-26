@@ -2,15 +2,16 @@
 
 Certificates issued by MiniCA are only accepted by a client once that client
 trusts the issuing CA. This page collects the recipes for the common
-platforms and tools. Everything starts from the two public downloads every CA
-has (no login needed):
+platforms and tools. Everything starts from the three public downloads every
+CA has (no login needed):
 
 | Download | URL | Use it for |
 | --- | --- | --- |
-| CA certificate (PEM) | `https://ca.example.com/minica/<ca-id>/download` | everything except Java |
+| CA certificate (PEM) | `https://ca.example.com/minica/<ca-id>/download` | everything except Java and Android |
+| CA certificate (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA truststore (PKCS#12, password `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM applications |
 
-Both are also linked from the public CA index at `https://ca.example.com/minica/`
+All are also linked from the public CA index at `https://ca.example.com/minica/`
 and from the CA page. The file is named after the CA's common name, e.g.
 `Homelab_CA.pem`; the examples below call it `minica-ca.pem` / `minica-ca.crt`.
 
@@ -84,13 +85,14 @@ store* → *Trusted Root Certification Authorities*. Edge, Chrome and
 
 ### Android
 
-Android only installs DER or PEM files with a `.crt`/`.cer` name:
+Android only installs DER or PEM files with a `.crt`/`.cer` name, so use the
+`.crt` download:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Copy it to the phone, then *Settings → Security → Encryption & credentials →
+Copy it to the phone, or open that address on the phone itself, then *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11+ warns that the
 certificate must be installed from Settings; that is the path above.
 Chrome and most apps then trust it, but apps that pin certificates or ship
@@ -310,7 +312,7 @@ With SSO (Authelia, oauth2-proxy, ...), the prefix is protected, so the public p
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

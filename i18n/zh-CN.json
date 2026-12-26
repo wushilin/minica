@@ -38,6 +38,7 @@
   "artifact.csr": "签名请求",
   "artifact.kind_bundle": "证书包",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "公开",
   "artifact.kind_secret": "密钥",

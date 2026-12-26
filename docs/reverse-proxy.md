@@ -149,7 +149,8 @@ uses it), unless `MINICA_BASIC_AUTH_ENABLE=false`.
   network without internet gets an unstyled (still working) page.
 - The public CA index (`/minica/`), the How to Use guide
   (`/minica/how-to-use`), the language switch (`/minica/lang/<code>`), the CA
-  certificates (`/minica/<ca-id>/download`), the truststores and the CRLs
+  certificates (`/minica/<ca-id>/download`, and as DER at
+  `/minica/download/ca/<ca-id>/crt`), the truststores and the CRLs
   (`/minica/crl/<ca-id>`) need no login by design, so clients can fetch the
   trust anchor and revocation list without credentials. Everything else
   requires a user. With SSO, expose these through one Nginx rule as shown in

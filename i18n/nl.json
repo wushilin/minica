@@ -38,6 +38,7 @@
   "artifact.csr": "Ondertekeningsverzoek",
   "artifact.kind_bundle": "Bundel",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Openbaar",
   "artifact.kind_secret": "Geheim",

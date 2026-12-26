@@ -38,6 +38,7 @@
   "artifact.csr": "Aláírási kérelem",
   "artifact.kind_bundle": "Csomag",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Nyilvános",
   "artifact.kind_secret": "Titkos",

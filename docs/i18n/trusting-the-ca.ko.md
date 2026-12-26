@@ -1,16 +1,17 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # MiniCA 인증 기관 신뢰하기
 
 MiniCA가 발급한 인증서는 클라이언트가 발급 CA를 신뢰해야만 받아들여집니다.
 이 문서는 주요 플랫폼과 도구별 설정 방법을 모아 놓은 것입니다. 모든 CA가
-가지고 있는 두 가지 공개 다운로드(로그인 불필요)에서 시작합니다.
+가지고 있는 세 가지 공개 다운로드(로그인 불필요)에서 시작합니다.
 
 | 다운로드 | URL | 용도 |
 | --- | --- | --- |
-| CA 인증서 (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java를 제외한 모든 경우 |
+| CA 인증서 (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java와 Android를 제외한 모든 경우 |
+| CA 인증서 (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA 트러스트스토어 (PKCS#12, 비밀번호 `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM 애플리케이션 |
 
-두 파일 모두 `https://ca.example.com/minica/`의 공개 CA 목록과 CA 페이지에서도
+세 파일 모두 `https://ca.example.com/minica/`의 공개 CA 목록과 CA 페이지에서도
 링크되어 있습니다. 파일 이름은 CA의 common name을 따르며, 예를 들어
 `Homelab_CA.pem`입니다. 아래 예제에서는 이 파일을 `minica-ca.pem` / `minica-ca.crt`라고 부릅니다.
 
@@ -84,13 +85,13 @@ Import-Certificate -FilePath .\minica-ca.pem -CertStoreLocation Cert:\LocalMachi
 
 ### Android
 
-Android는 `.crt`/`.cer` 이름의 DER 또는 PEM 파일만 설치할 수 있습니다.
+Android는 `.crt`/`.cer` 이름의 DER 또는 PEM 파일만 설치할 수 있으므로 `.crt` 다운로드를 사용합니다.
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-파일을 휴대폰으로 복사한 다음 *설정 → 보안 → 암호화 및 사용자 인증 정보 →
+파일을 휴대폰으로 복사하거나 휴대폰에서 해당 주소를 직접 연 다음 *설정 → 보안 → 암호화 및 사용자 인증 정보 →
 인증서 설치 → CA 인증서*로 이동합니다. Android 11 이상에서는 인증서를 설정에서
 설치해야 한다는 경고가 표시되는데, 위의 경로가 바로 그 방법입니다.
 이후 Chrome과 대부분의 앱은 이 인증서를 신뢰하지만, 인증서 피닝을 사용하거나
@@ -305,7 +306,7 @@ SSO(Authelia, oauth2-proxy 등)를 사용하면 접두사가 보호되므로 공
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # Cum să te încrezi într-o autoritate de certificare MiniCA
 
 Certificatele emise de MiniCA sunt acceptate de un client abia după ce acel
 client se încrede în CA-ul emitent. Această pagină reunește rețetele pentru
-platformele și instrumentele uzuale. Totul pornește de la cele două
+platformele și instrumentele uzuale. Totul pornește de la cele trei
 descărcări publice pe care le are fiecare CA (fără autentificare):
 
 | Descărcare | URL | Pentru ce se folosește |
 | --- | --- | --- |
-| Certificatul CA (PEM) | `https://ca.example.com/minica/<ca-id>/download` | orice, cu excepția Java |
+| Certificatul CA (PEM) | `https://ca.example.com/minica/<ca-id>/download` | orice, cu excepția Java și Android |
+| Certificatul CA (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | Truststore-ul CA (PKCS#12, parola `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | aplicații Java / JVM |
 
-Ambele sunt legate și din indexul public al CA-urilor, la `https://ca.example.com/minica/`,
+Toate sunt legate și din indexul public al CA-urilor, la `https://ca.example.com/minica/`,
 și din pagina CA-ului. Fișierul poartă numele comun (common name) al CA-ului, de ex.
 `Homelab_CA.pem`; exemplele de mai jos îl numesc `minica-ca.pem` / `minica-ca.crt`.
 
@@ -85,13 +86,13 @@ store* → *Trusted Root Certification Authorities*. Edge, Chrome și
 
 ### Android
 
-Android instalează doar fișiere DER sau PEM cu nume terminat în `.crt`/`.cer`:
+Android instalează doar fișiere DER sau PEM cu nume terminat în `.crt`/`.cer`, așa că folosiți descărcarea `.crt`:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Copiați-l pe telefon, apoi *Settings → Security → Encryption & credentials →
+Copiați-l pe telefon sau deschideți adresa chiar pe telefon, apoi *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11+ avertizează că
 certificatul trebuie instalat din Setări; aceasta este calea de mai sus.
 Chrome și majoritatea aplicațiilor îl vor considera apoi de încredere, dar aplicațiile care fixează (pin) certificatele sau includ
@@ -311,7 +312,7 @@ Cu SSO (Authelia, oauth2-proxy, ...), prefixul este protejat, deci paginile publ
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";
