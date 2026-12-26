@@ -358,7 +358,7 @@ pub async fn home(
                 })
                 .unwrap_or_default();
             body.push_str(&format!(
-                r#"<article class="ca-card"><h2 class="ca-card-title">{}</h2><div class="subject">{}</div><dl class="ca-card-meta"><dt>{}</dt><dd>{}</dd><dt>{}</dt><dd>{}</dd><dt>{}</dt><dd>{}</dd></dl><div class="ca-card-actions"><a class="btn btn-sm btn-primary" href="{base}/{id}/download">{}</a><a class="btn btn-sm btn-outline-primary" href="{base}/download/ca/{id}/truststore">{}</a><a class="btn btn-sm btn-outline-secondary" href="{base}/download/ca/{id}/truststore-password">{}</a>{crl}</div></article>"#,
+                r#"<article class="ca-card"><h2 class="ca-card-title">{}</h2><div class="subject">{}</div><dl class="ca-card-meta"><dt>{}</dt><dd>{}</dd><dt>{}</dt><dd>{}</dd><dt>{}</dt><dd>{}</dd></dl><div class="ca-card-actions"><a class="btn btn-sm btn-primary" href="{base}/{id}/download">{}</a><a class="btn btn-sm btn-outline-primary" href="{base}/download/ca/{id}/crt">{} (.crt)</a><a class="btn btn-sm btn-outline-primary" href="{base}/download/ca/{id}/truststore">{}</a><a class="btn btn-sm btn-outline-secondary" href="{base}/download/ca/{id}/truststore-password">{}</a>{crl}</div></article>"#,
                 h(&ca.common_name),
                 h(&ca.subject),
                 t(lang, "field.issued"),
@@ -368,6 +368,7 @@ pub async fn home(
                 t(lang, "field.key"),
                 ca_key_label(lang, &ca.key_profile, &ca.digest_algorithm),
                 t(lang, "public.download_cert"),
+                t(lang, "artifact.ca_cert"),
                 t(lang, "artifact.truststore"),
                 t(lang, "artifact.truststore_password"),
                 id = url_encode(&ca.id),
@@ -2780,6 +2781,7 @@ async fn download_ca(
     // and its fixed password. Key material still requires a viewer.
     let public = match kind.as_str() {
         "cert" => Some(Download::CaCert),
+        "crt" => Some(Download::CaCertDer),
         "truststore" => Some(Download::CaTruststore),
         "truststore-password" => Some(Download::CaTruststorePassword),
         _ => None,
@@ -2806,7 +2808,7 @@ async fn public_ca_cert_download(
     public_ca_download(state, headers, ca_id, Download::CaCert).await
 }
 
-/// Serves a public CA artifact (certificate PEM, truststore, truststore
+/// Serves a public CA artifact (certificate PEM or DER, truststore, truststore
 /// password) without authentication or CSRF. A missing or soft-deleted CA
 /// is a plain 404.
 async fn public_ca_download(
@@ -3785,9 +3787,15 @@ fn error_code_for_status(status: StatusCode, msg: &str) -> &'static str {
 }
 
 fn download_response(name: String, bytes: Vec<u8>) -> Response {
+    // Lets phones and browsers recognise the `.crt` as a CA certificate.
+    let content_type = if name.ends_with(".crt") {
+        "application/x-x509-ca-cert"
+    } else {
+        "application/octet-stream"
+    };
     (
         [
-            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_TYPE, content_type.to_string()),
             (header::CONTENT_DISPOSITION, attachment_disposition(&name)),
         ],
         bytes,
@@ -3820,6 +3828,7 @@ fn attachment_disposition(name: &str) -> String {
 fn ca_download_kind(kind: &str) -> Result<Download> {
     match kind {
         "cert" => Ok(Download::CaCert),
+        "crt" => Ok(Download::CaCertDer),
         "key" => Ok(Download::CaKey),
         "pkcs12" => Ok(Download::CaPkcs12),
         "password" => Ok(Download::CaPassword),
@@ -4435,6 +4444,7 @@ fn import_form(
 fn ca_artifact_cards(state: &Arc<AppState>, lang: Lang, ca_id: &str) -> String {
     [
         (t(lang, "artifact.ca_cert"), t(lang, "artifact.kind_pem"), "cert"),
+        (t(lang, "artifact.ca_cert"), t(lang, "artifact.kind_der"), "crt"),
         (t(lang, "artifact.private_key"), t(lang, "artifact.kind_secret"), "key"),
         (t(lang, "artifact.pkcs12"), t(lang, "artifact.kind_bundle"), "pkcs12"),
         (t(lang, "artifact.password"), t(lang, "artifact.kind_secret"), "password"),
@@ -4596,6 +4606,20 @@ fn openapi_spec_json(base: &str) -> String {
                     ],
                     "responses": {
                         "200": { "description": "CA certificate PEM", "content": { "application/octet-stream": { "schema": { "type": "string" } } } },
+                        "404": { "description": "Unknown or deleted CA" }
+                    }
+                }
+            },
+            "/download/ca/{ca_id}/crt": {
+                "get": {
+                    "summary": "Download CA certificate as DER .crt (public)",
+                    "description": "Returns the CA certificate DER-encoded in a .crt file, which Android installs without conversion. No authentication.",
+                    "security": [],
+                    "parameters": [
+                        { "name": "ca_id", "in": "path", "required": true, "schema": { "type": "string" } }
+                    ],
+                    "responses": {
+                        "200": { "description": "CA certificate DER", "content": { "application/x-x509-ca-cert": { "schema": { "type": "string", "format": "binary" } } } },
                         "404": { "description": "Unknown or deleted CA" }
                     }
                 }
@@ -5532,7 +5556,12 @@ mod tests {
     fn openapi_documents_public_downloads_without_auth() {
         let spec: serde_json::Value =
             serde_json::from_str(&openapi_spec_json("/minica")).expect("valid spec JSON");
-        for path in ["/download/ca/{ca_id}/cert", "/{ca_id}/download", "/crl/{ca_id}"] {
+        for path in [
+            "/download/ca/{ca_id}/cert",
+            "/download/ca/{ca_id}/crt",
+            "/{ca_id}/download",
+            "/crl/{ca_id}",
+        ] {
             let get = &spec["paths"][path]["get"];
             assert!(get.is_object(), "{path} documented");
             assert_eq!(get["security"], serde_json::json!([]), "{path} needs no auth");

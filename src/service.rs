@@ -47,6 +47,8 @@ pub const TRUSTSTORE_PASSWORD: &str = "changeit";
 
 pub enum Download {
     CaCert,
+    /// The CA certificate as DER in a `.crt` file, the form Android installs.
+    CaCertDer,
     CaKey,
     CaPkcs12,
     CaPassword,
@@ -1122,6 +1124,10 @@ impl AppService {
         );
         let artifact = match kind {
             Download::CaCert => (format!("{name}.pem"), secrets.cert_pem),
+            Download::CaCertDer => (
+                format!("{name}.crt"),
+                crate::pkcs12::pem_to_der(&secrets.cert_pem)?,
+            ),
             Download::CaKey => (format!("{name}.key"), secrets.key_pem),
             Download::CaPkcs12 => (format!("{name}.p12"), secrets.pkcs12),
             Download::CaPassword => (format!("{name}-p12-password.txt"), secrets.password),
@@ -1959,6 +1965,7 @@ fn normalize_revocation_reason(reason: &str) -> Result<String> {
 fn download_kind_name(kind: &Download) -> &'static str {
     match kind {
         Download::CaCert => "ca_cert",
+        Download::CaCertDer => "ca_cert_der",
         Download::CaKey => "ca_key",
         Download::CaPkcs12 => "ca_pkcs12",
         Download::CaPassword => "ca_password",

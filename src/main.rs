@@ -2249,6 +2249,7 @@ mod tests {
         // Newest first, as on the signed-in list; names are escaped.
         assert!(html.contains("Other &lt;Root&gt;"), "{html}");
         assert!(html.contains(&format!(r#"href="/minica/{}/download""#, ids[12])), "{html}");
+        assert!(html.contains(&format!(r#"href="/minica/download/ca/{}/crt""#, ids[12])), "{html}");
         assert!(!html.contains("PRIVATE KEY"), "{html}");
 
         let page2 = env.send("GET", "/minica/?page=2", None, None, None, Body::empty()).await;
@@ -2486,6 +2487,7 @@ mod tests {
         for (uri, expected) in [
             (format!("/minica/download/ca/{ca_id}/cert"), "Homelab_CA.pem"),
             (format!("/minica/{ca_id}/download"), "Homelab_CA.pem"),
+            (format!("/minica/download/ca/{ca_id}/crt"), "Homelab_CA.crt"),
             (format!("/minica/download/ca/{ca_id}/key"), "Homelab_CA.key"),
             (format!("/minica/download/ca/{ca_id}/pkcs12"), "Homelab_CA.p12"),
             (format!("/minica/download/ca/{ca_id}/password"), "Homelab_CA-p12-password.txt"),
@@ -2954,6 +2956,21 @@ mod tests {
                     .contains("public.lifecycle.test.pem")
             );
         }
+        // The `.crt` is the same certificate as DER, for Android.
+        let crt_uri = format!("/minica/download/ca/{ca_id}/crt");
+        let crt = env.send("GET", &crt_uri, None, None, None, Body::empty()).await;
+        crt.assert_status(StatusCode::OK);
+        assert_eq!(crt.header(header::CONTENT_TYPE), "application/x-x509-ca-cert");
+        assert_eq!(
+            crt.header(header::CONTENT_DISPOSITION),
+            "attachment; filename=\"public.lifecycle.test.crt\""
+        );
+        assert!(!crt.headers.contains_key(header::SET_COOKIE));
+        let pem_body: String = cert_pem.lines().filter(|l| !l.starts_with("-----")).collect();
+        assert_eq!(
+            base64::engine::general_purpose::STANDARD.encode(&crt.body),
+            pem_body
+        );
         // Key material keeps requiring a viewer.
         for kind in ["key", "pkcs12", "password", "other"] {
             let uri = format!("/minica/download/ca/{ca_id}/{kind}");
@@ -2972,6 +2989,7 @@ mod tests {
         // Unknown ids are a plain 404, never an auth challenge.
         for uri in [
             "/minica/download/ca/nope/cert",
+            "/minica/download/ca/nope/crt",
             "/minica/nope/download",
             "/minica/Authorization/download",
             "/minica/crl/nope",
@@ -3077,6 +3095,7 @@ mod tests {
         .assert_status(StatusCode::OK);
         for uri in [
             format!("/minica/download/ca/{ca_id}/cert"),
+            format!("/minica/download/ca/{ca_id}/crt"),
             format!("/minica/{ca_id}/download"),
         ] {
             let response = env.send("GET", &uri, None, None, None, Body::empty()).await;

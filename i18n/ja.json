@@ -38,6 +38,7 @@
   "artifact.csr": "署名要求",
   "artifact.kind_bundle": "バンドル",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "公開",
   "artifact.kind_secret": "シークレット",

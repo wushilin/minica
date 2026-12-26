@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # MiniCA hitelesítésszolgáltató megbízhatóvá tétele
 
 A MiniCA által kiállított tanúsítványokat egy kliens csak akkor fogadja el,
 ha megbízik a kiállító CA-ban. Ez az oldal a gyakori platformokhoz és
-eszközökhöz gyűjti össze a lépéseket. Minden két nyilvános letöltésből indul,
+eszközökhöz gyűjti össze a lépéseket. Minden három nyilvános letöltésből indul,
 amely minden CA-nál elérhető (bejelentkezés nélkül):
 
 | Letöltés | URL | Mire használható |
 | --- | --- | --- |
-| CA-tanúsítvány (PEM) | `https://ca.example.com/minica/<ca-id>/download` | minden, kivéve a Java |
+| CA-tanúsítvány (PEM) | `https://ca.example.com/minica/<ca-id>/download` | minden, kivéve a Java és az Android |
+| CA-tanúsítvány (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA-tanúsítványtár (PKCS#12, jelszó: `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM alkalmazások |
 
-Mindkettőre hivatkozik a nyilvános CA-index a `https://ca.example.com/minica/`
+Mindegyikre hivatkozik a nyilvános CA-index a `https://ca.example.com/minica/`
 címen, valamint a CA oldala. A fájl neve a CA common name értékéből készül,
 pl. `Homelab_CA.pem`; az alábbi példák `minica-ca.pem` / `minica-ca.crt` néven
 hivatkoznak rá.
@@ -86,13 +87,13 @@ store* → *Trusted Root Certification Authorities*. Az Edge, a Chrome és a
 
 ### Android
 
-Az Android csak `.crt`/`.cer` nevű DER vagy PEM fájlokat telepít:
+Az Android csak `.crt`/`.cer` nevű DER vagy PEM fájlokat telepít, ezért használja a `.crt` letöltést:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Másolja át a telefonra, majd: *Settings → Security → Encryption & credentials →
+Másolja át a telefonra, vagy nyissa meg a címet magán a telefonon, majd: *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11-től figyelmeztet, hogy a
 tanúsítványt a Beállításokból kell telepíteni; ez a fenti útvonal.
 A Chrome és a legtöbb alkalmazás ezután megbízik benne, de azok az alkalmazások, amelyek
@@ -313,7 +314,7 @@ SSO esetén (Authelia, oauth2-proxy, ...) az előtag védett, ezért a nyilváno
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

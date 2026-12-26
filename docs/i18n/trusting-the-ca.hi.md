@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # MiniCA सर्टिफिकेट अथॉरिटी पर भरोसा करना
 
 MiniCA द्वारा जारी किए गए सर्टिफिकेट को क्लाइंट तभी स्वीकार करता है जब वह क्लाइंट
 जारी करने वाली CA पर भरोसा करता हो। इस पेज में आम प्लेटफ़ॉर्म और टूल्स के लिए
-रेसिपी दी गई हैं। सब कुछ उन दो सार्वजनिक डाउनलोड से शुरू होता है जो हर CA के
+रेसिपी दी गई हैं। सब कुछ उन तीन सार्वजनिक डाउनलोड से शुरू होता है जो हर CA के
 पास होते हैं (लॉगिन की ज़रूरत नहीं):
 
 | डाउनलोड | URL | किसके लिए उपयोग करें |
 | --- | --- | --- |
-| CA सर्टिफिकेट (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java को छोड़कर बाकी सब कुछ |
+| CA सर्टिफिकेट (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java और Android को छोड़कर बाकी सब कुछ |
+| CA सर्टिफिकेट (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA ट्रस्टस्टोर (PKCS#12, पासवर्ड `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM एप्लिकेशन |
 
-दोनों के लिंक सार्वजनिक CA इंडेक्स `https://ca.example.com/minica/` और CA पेज पर भी
+सभी के लिंक सार्वजनिक CA इंडेक्स `https://ca.example.com/minica/` और CA पेज पर भी
 मिलते हैं। फ़ाइल का नाम CA के कॉमन नेम पर आधारित होता है, जैसे
 `Homelab_CA.pem`; नीचे के उदाहरणों में इसे `minica-ca.pem` / `minica-ca.crt` कहा गया है।
 
@@ -85,13 +86,13 @@ store* → *Trusted Root Certification Authorities*। Edge, Chrome और
 
 ### Android
 
-Android केवल `.crt`/`.cer` नाम वाली DER या PEM फ़ाइलें इंस्टॉल करता है:
+Android केवल `.crt`/`.cer` नाम वाली DER या PEM फ़ाइलें इंस्टॉल करता है, इसलिए `.crt` डाउनलोड का उपयोग करें:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-इसे फ़ोन में कॉपी करें, फिर *Settings → Security → Encryption & credentials →
+इसे फ़ोन में कॉपी करें, या वह पता सीधे फ़ोन पर खोलें, फिर *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate* पर जाएँ। Android 11+ चेतावनी देता है कि
 सर्टिफिकेट Settings से ही इंस्टॉल किया जाना चाहिए; ऊपर बताया गया रास्ता वही है।
 इसके बाद Chrome और ज़्यादातर ऐप इस पर भरोसा करते हैं, लेकिन जो ऐप सर्टिफिकेट पिन करते हैं
@@ -310,7 +311,7 @@ SSO (Authelia, oauth2-proxy आदि) के साथ prefix सुरक्�
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

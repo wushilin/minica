@@ -38,6 +38,7 @@
   "artifact.csr": "서명 요청",
   "artifact.kind_bundle": "번들",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "공개",
   "artifact.kind_secret": "비밀 정보",

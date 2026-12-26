@@ -38,6 +38,7 @@
   "artifact.csr": "साइनिंग अनुरोध",
   "artifact.kind_bundle": "बंडल",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "सार्वजनिक",
   "artifact.kind_secret": "सीक्रेट",

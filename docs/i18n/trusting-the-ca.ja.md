@@ -1,14 +1,15 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # MiniCA 認証局を信頼する
 
-MiniCA が発行した証明書は、クライアントが発行元の CA を信頼して初めて受け入れられます。このページでは、主要なプラットフォームとツール向けの手順をまとめています。すべての CA が持つ、2 つの公開ダウンロード（ログイン不要）から始めます。
+MiniCA が発行した証明書は、クライアントが発行元の CA を信頼して初めて受け入れられます。このページでは、主要なプラットフォームとツール向けの手順をまとめています。すべての CA が持つ、3 つの公開ダウンロード（ログイン不要）から始めます。
 
 | ダウンロード | URL | 用途 |
 | --- | --- | --- |
-| CA 証明書 (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java 以外のすべて |
+| CA 証明書 (PEM) | `https://ca.example.com/minica/<ca-id>/download` | Java と Android 以外のすべて |
+| CA 証明書 (DER、`.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA トラストストア (PKCS#12、パスワードは `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM アプリケーション |
 
-どちらも、公開 CA 一覧 `https://ca.example.com/minica/` と CA のページからリンクされています。ファイル名は CA のコモンネームに由来し、例えば `Homelab_CA.pem` となります。以下の例ではこれを `minica-ca.pem` / `minica-ca.crt` と呼びます。
+いずれも、公開 CA 一覧 `https://ca.example.com/minica/` と CA のページからリンクされています。ファイル名は CA のコモンネームに由来し、例えば `Homelab_CA.pem` となります。以下の例ではこれを `minica-ca.pem` / `minica-ca.crt` と呼びます。
 
 ```sh
 curl -fsSLo minica-ca.pem https://ca.example.com/minica/<ca-id>/download
@@ -70,13 +71,13 @@ Import-Certificate -FilePath .\minica-ca.pem -CertStoreLocation Cert:\LocalMachi
 
 ### Android
 
-Android がインストールできるのは、`.crt`/`.cer` という名前の DER または PEM ファイルのみです。
+Android がインストールできるのは、`.crt`/`.cer` という名前の DER または PEM ファイルのみなので、`.crt` のダウンロードを使います。
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-ファイルを端末にコピーし、*設定 → セキュリティ → 暗号化と認証情報 → 証明書のインストール → CA 証明書*の順に進みます。Android 11 以降では、証明書は設定からインストールする必要があるという警告が表示されますが、上記がまさにその手順です。これで Chrome やほとんどのアプリはこの CA を信頼しますが、証明書ピンニングを行うアプリや独自のトラストストアを持つアプリ（および独自のネットワークスタックを使うアプリの一部）は信頼しません。
+ファイルを端末にコピーするか、端末でこのアドレスを直接開き、*設定 → セキュリティ → 暗号化と認証情報 → 証明書のインストール → CA 証明書*の順に進みます。Android 11 以降では、証明書は設定からインストールする必要があるという警告が表示されますが、上記がまさにその手順です。これで Chrome やほとんどのアプリはこの CA を信頼しますが、証明書ピンニングを行うアプリや独自のトラストストアを持つアプリ（および独自のネットワークスタックを使うアプリの一部）は信頼しません。
 
 ### iOS / iPadOS
 
@@ -259,7 +260,7 @@ SSO（Authelia、oauth2-proxy など）を使う場合はプレフィックス�
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

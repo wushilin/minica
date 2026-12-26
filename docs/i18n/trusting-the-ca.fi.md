@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # MiniCA-varmentajan luottaminen
 
 MiniCA:n myöntämät varmenteet kelpaavat asiakkaalle vasta, kun asiakas
 luottaa myöntävään CA:han. Tälle sivulle on koottu ohjeet yleisimmille
-alustoille ja työkaluille. Kaikki lähtee liikkeelle kahdesta julkisesta
+alustoille ja työkaluille. Kaikki lähtee liikkeelle kolmesta julkisesta
 latauksesta, jotka jokaisella CA:lla on (kirjautumista ei tarvita):
 
 | Lataus | URL | Käyttökohde |
 | --- | --- | --- |
-| CA-varmenne (PEM) | `https://ca.example.com/minica/<ca-id>/download` | kaikki paitsi Java |
+| CA-varmenne (PEM) | `https://ca.example.com/minica/<ca-id>/download` | kaikki paitsi Java ja Android |
+| CA-varmenne (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA:n luottamusvarasto (PKCS#12, salasana `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java- / JVM-sovellukset |
 
-Molemmat on linkitetty myös julkiseen CA-hakemistoon osoitteessa `https://ca.example.com/minica/`
+Kaikki on linkitetty myös julkiseen CA-hakemistoon osoitteessa `https://ca.example.com/minica/`
 sekä CA:n omalle sivulle. Tiedosto nimetään CA:n yleisen nimen mukaan, esim.
 `Homelab_CA.pem`; alla olevissa esimerkeissä siitä käytetään nimeä `minica-ca.pem` / `minica-ca.crt`.
 
@@ -85,13 +86,13 @@ store* → *Trusted Root Certification Authorities*. Edge, Chrome ja
 
 ### Android
 
-Android asentaa vain DER- tai PEM-tiedostoja, joiden nimi päättyy `.crt`/`.cer`:
+Android asentaa vain DER- tai PEM-tiedostoja, joiden nimi päättyy `.crt`/`.cer`, joten käytä `.crt`-latausta:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Kopioi tiedosto puhelimeen ja valitse *Settings → Security → Encryption & credentials →
+Kopioi tiedosto puhelimeen tai avaa osoite suoraan puhelimessa ja valitse *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. Android 11+ varoittaa, että
 varmenne on asennettava Asetuksista; se on yllä oleva polku.
 Chrome ja useimmat sovellukset luottavat siihen tämän jälkeen, mutta sovellukset, jotka kiinnittävät varmenteita (pinning) tai sisältävät
@@ -311,7 +312,7 @@ SSO:n (Authelia, oauth2-proxy, ...) kanssa etuliite on suojattu, joten julkiset 
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

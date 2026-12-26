@@ -1,14 +1,15 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # الوثوق بسلطة شهادات MiniCA
 
-لا يقبل العميل الشهادات الصادرة عن MiniCA إلا بعد أن يثق بسلطة الشهادات (CA) التي أصدرتها. تجمع هذه الصفحة وصفات التهيئة للمنصات والأدوات الشائعة. وتنطلق كلها من التنزيلين العامَّين المتاحَين لكل سلطة شهادات (دون الحاجة إلى تسجيل الدخول):
+لا يقبل العميل الشهادات الصادرة عن MiniCA إلا بعد أن يثق بسلطة الشهادات (CA) التي أصدرتها. تجمع هذه الصفحة وصفات التهيئة للمنصات والأدوات الشائعة. وتنطلق كلها من التنزيلات العامة الثلاثة المتاحة لكل سلطة شهادات (دون الحاجة إلى تسجيل الدخول):
 
 | التنزيل | العنوان | الاستخدام |
 | --- | --- | --- |
-| شهادة السلطة (PEM) | `https://ca.example.com/minica/<ca-id>/download` | كل شيء عدا Java |
+| شهادة السلطة (PEM) | `https://ca.example.com/minica/<ca-id>/download` | كل شيء عدا Java وAndroid |
+| شهادة السلطة (DER، `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | مخزن الثقة للسلطة (PKCS#12، كلمة المرور `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | تطبيقات Java / JVM |
 
-كلاهما مرتبط أيضًا من الفهرس العام للسلطات في `https://ca.example.com/minica/`
+جميعها مرتبطة أيضًا من الفهرس العام للسلطات في `https://ca.example.com/minica/`
 ومن صفحة السلطة. يُسمّى الملف باسم الاسم الشائع (common name) للسلطة، مثل
 `Homelab_CA.pem`؛ وتسميه الأمثلة أدناه `minica-ca.pem` / `minica-ca.crt`.
 
@@ -80,13 +81,13 @@ store* ← *Trusted Root Certification Authorities*. يستخدم Edge وChrome
 
 ### Android
 
-لا يثبّت Android إلا ملفات DER أو PEM التي يكون اسمها بامتداد `.crt`/`.cer`:
+لا يثبّت Android إلا ملفات DER أو PEM التي يكون اسمها بامتداد `.crt`/`.cer`، لذا استخدم تنزيل `.crt`:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-انسخه إلى الهاتف، ثم *Settings → Security → Encryption & credentials →
+انسخه إلى الهاتف، أو افتح ذلك العنوان على الهاتف نفسه، ثم *Settings → Security → Encryption & credentials →
 Install a certificate → CA certificate*. يحذّر Android 11 وما بعده من أن
 الشهادة يجب أن تُثبَّت من الإعدادات؛ وهذا هو المسار المذكور أعلاه.
 بعدها يثق بها Chrome ومعظم التطبيقات، لكن التطبيقات التي تثبّت الشهادات (pinning) أو تأتي
@@ -305,7 +306,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

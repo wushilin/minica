@@ -1,14 +1,15 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # 信任 MiniCA 憑證授權單位
 
-只有在用戶端信任簽發憑證的 CA 之後，才會接受由 MiniCA 簽發的憑證。本頁整理了常見平台與工具的設定方式。所有步驟都從每個 CA 都提供的兩個公開下載項目開始（不需要登入）：
+只有在用戶端信任簽發憑證的 CA 之後，才會接受由 MiniCA 簽發的憑證。本頁整理了常見平台與工具的設定方式。所有步驟都從每個 CA 都提供的三個公開下載項目開始（不需要登入）：
 
 | 下載項目 | URL | 用途 |
 | --- | --- | --- |
-| CA 憑證（PEM） | `https://ca.example.com/minica/<ca-id>/download` | 除 Java 以外的所有情況 |
+| CA 憑證（PEM） | `https://ca.example.com/minica/<ca-id>/download` | 除 Java 和 Android 以外的所有情況 |
+| CA 憑證（DER，`.crt`） | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | CA 信任存放區（PKCS#12，密碼為 `changeit`） | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | Java / JVM 應用程式 |
 
-這兩個檔案也可從公開的 CA 索引頁 `https://ca.example.com/minica/` 以及 CA 頁面取得連結。檔名以 CA 的通用名稱（Common Name）命名，例如 `Homelab_CA.pem`；以下範例將其稱為 `minica-ca.pem` / `minica-ca.crt`。
+這三個檔案也可從公開的 CA 索引頁 `https://ca.example.com/minica/` 以及 CA 頁面取得連結。檔名以 CA 的通用名稱（Common Name）命名，例如 `Homelab_CA.pem`；以下範例將其稱為 `minica-ca.pem` / `minica-ca.crt`。
 
 ```sh
 curl -fsSLo minica-ca.pem https://ca.example.com/minica/<ca-id>/download
@@ -70,13 +71,13 @@ Import-Certificate -FilePath .\minica-ca.pem -CertStoreLocation Cert:\LocalMachi
 
 ### Android
 
-Android 只能安裝副檔名為 `.crt`/`.cer` 的 DER 或 PEM 檔案：
+Android 只能安裝副檔名為 `.crt`/`.cer` 的 DER 或 PEM 檔案，因此請使用 `.crt` 下載項目：
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-將檔案複製到手機，然後前往 *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*。Android 11 以上版本會警告必須從「設定」安裝憑證；上述路徑即是如此。Chrome 與大多數應用程式隨後便會信任它，但採用憑證綁定（certificate pinning）或自帶信任存放區的應用程式（以及部分使用自有網路堆疊的應用程式）則不會。
+將檔案複製到手機，或直接在手機上開啟該網址，然後前往 *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*。Android 11 以上版本會警告必須從「設定」安裝憑證；上述路徑即是如此。Chrome 與大多數應用程式隨後便會信任它，但採用憑證綁定（certificate pinning）或自帶信任存放區的應用程式（以及部分使用自有網路堆疊的應用程式）則不會。
 
 ### iOS / iPadOS
 
@@ -259,7 +260,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

@@ -38,6 +38,7 @@
   "artifact.csr": "Žádost o podpis",
   "artifact.kind_bundle": "Balíček",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Veřejné",
   "artifact.kind_secret": "Tajné",

@@ -1,17 +1,18 @@
-<!-- source-sha256: 51e546526752332fcfc280e7dff9c74d662f180be9dc12f325b1f7754935dbb2 -->
+<!-- source-sha256: 719b19b7b169e1ccc2d2283a929a884a8518d77e6697207dcc8e0bf358084fdc -->
 # Довіра до центру сертифікації MiniCA
 
 Сертифікати, видані MiniCA, приймаються клієнтом лише тоді, коли цей клієнт
 довіряє центру сертифікації, що їх видав. Ця сторінка містить рецепти для
-поширених платформ та інструментів. Усе починається з двох публічних
+поширених платформ та інструментів. Усе починається з трьох публічних
 завантажень, які має кожен ЦС (вхід не потрібен):
 
 | Завантаження | URL | Для чого |
 | --- | --- | --- |
-| Сертифікат ЦС (PEM) | `https://ca.example.com/minica/<ca-id>/download` | усе, крім Java |
+| Сертифікат ЦС (PEM) | `https://ca.example.com/minica/<ca-id>/download` | усе, крім Java та Android |
+| Сертифікат ЦС (DER, `.crt`) | `https://ca.example.com/minica/download/ca/<ca-id>/crt` | Android |
 | Сховище довіри ЦС (PKCS#12, пароль `changeit`) | `https://ca.example.com/minica/download/ca/<ca-id>/truststore` | застосунки Java / JVM |
 
-Обидва також доступні за посиланнями в публічному індексі ЦС за адресою `https://ca.example.com/minica/`
+Усі вони також доступні за посиланнями в публічному індексі ЦС за адресою `https://ca.example.com/minica/`
 і на сторінці ЦС. Файл названо за загальним іменем ЦС, наприклад
 `Homelab_CA.pem`; у прикладах нижче він називається `minica-ca.pem` / `minica-ca.crt`.
 
@@ -85,13 +86,13 @@ Import-Certificate -FilePath .\minica-ca.pem -CertStoreLocation Cert:\LocalMachi
 
 ### Android
 
-Android встановлює лише файли DER або PEM з іменем `.crt`/`.cer`:
+Android встановлює лише файли DER або PEM з іменем `.crt`/`.cer`, тому використовуйте завантаження `.crt`:
 
 ```sh
-openssl x509 -in minica-ca.pem -outform DER -out minica-ca.crt
+curl -fsSLo minica-ca.crt https://ca.example.com/minica/download/ca/<ca-id>/crt
 ```
 
-Скопіюйте його на телефон, потім *Налаштування → Безпека → Шифрування та облікові дані →
+Скопіюйте його на телефон або відкрийте цю адресу на самому телефоні, потім *Налаштування → Безпека → Шифрування та облікові дані →
 Установити сертифікат → Сертифікат ЦС*. Android 11+ попереджає, що
 сертифікат потрібно встановлювати з налаштувань; це і є шлях вище.
 Chrome і більшість застосунків після цього довіряють йому, але застосунки, що закріплюють сертифікати або постачають
@@ -311,7 +312,7 @@ location /minica/ {
 
 ```nginx
 # Public pages: no SSO, client-supplied identity headers removed.
-location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/truststore(-password)?|crl/[^/]+)?$ {
+location ~ ^/minica/(how-to-use|lang/[^/]+|[^/]+/download|download/ca/[^/]+/(crt|truststore(-password)?)|crl/[^/]+)?$ {
     proxy_pass http://minica:9988;
     include /etc/nginx/snippets/proxy.conf;
     proxy_set_header Remote-User "";

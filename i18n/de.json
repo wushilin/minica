@@ -38,6 +38,7 @@
   "artifact.csr": "Signierungsanforderung",
   "artifact.kind_bundle": "Bundle",
   "artifact.kind_csr": "CSR",
+  "artifact.kind_der": "DER (.crt)",
   "artifact.kind_pem": "PEM",
   "artifact.kind_public": "Öffentlich",
   "artifact.kind_secret": "Geheimnis",
